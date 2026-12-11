@@ -9,8 +9,8 @@ namespace Peppermint\Notifications\Feed;
  *
  * Die beiden Seiten des Verbunds fragen VERSCHIEDEN:
  *
- * - Ein **Produkt** hat die Bruecke und ruft `AiBrain::providers()` /
- *   `AiBrain::gateway()`.
+ * - Ein **Produkt** hat die Bruecke und fragt darueber die Nabe selbst
+ *   (`AiBrain::call()`).
  * - **AI Brain** hat die Bruecke nicht — es ist der Hub. Es fragt seinen
  *   eigenen `ProductGateway` direkt.
  *

@@ -48,7 +48,7 @@ use Illuminate\Support\Facades\Log;
  *
  * | Gegenstelle | Weg |
  * |---|---|
- * | ein anderes PRODUKT | `AiBrain::gateway('<vorgang>', …, $slug)` |
+ * | ein anderes PRODUKT | direkt, ohne die Nabe |
  * | die NABE | `AiBrain::call('<werkzeug>')` — der Nabe-Zweig |
  * | die AUSSENWELT | direkt |
  *
