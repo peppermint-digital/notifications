@@ -69,13 +69,16 @@ it('reicht eine neue Meldung an den gebundenen Treiber', function (): void {
     ]);
 });
 
-it('fragt dieselbe Matrix: kein Push, wenn die Person ihn fuer diese Art abgeschaltet hat', function (): void {
+it('ueberlaesst die Entscheidung dem Treiber, auch wenn Push abgeschaltet ist', function (): void {
+    // Keeper, 12.12.2026: Mit gebundenem Treiber entscheidet das Produkt, ob
+    // gepusht wird (AI Brain: Stufe != off, stillgelegte Nutzer). Das Paket
+    // filtert nicht vor; der Treiber bekommt jede neue Meldung.
     treiberBinden($this->treiber);
     app(PreferenceResolver::class)->set($this->ich, 'task.assigned', [Channel::Push->value => Level::Off]);
 
     app(Notifier::class)->send(to: $this->ich, type: 'task.assigned', title: 'Aufgabe');
 
-    expect($this->treiber->gesendet)->toBe([]);
+    expect($this->treiber->gesendet)->toHaveCount(1);
 });
 
 it('pusht eine fortgeschriebene Sammelmeldung nicht ein zweites Mal', function (): void {
@@ -140,12 +143,13 @@ it('ersetzt im Betrieb local den eigenen Versand, statt doppelt zu pushen', func
     Queue::assertPushed(Peppermint\Notifications\Push\SendePushUeberTreiber::class, 1);
 });
 
-it('pusht wie der eigene Versand nur bei „sofort", nicht bei „Zusammenfassung"', function (): void {
-    // Ein gesammelter Push waere keiner — dieselbe Regel wie in PushVersand.
+it('reicht auch bei Stufe „Zusammenfassung" an den Treiber — die Paketregel „nur sofort" gilt hier nicht', function (): void {
+    // AI Brain pusht heute bei jeder Stufe ausser „aus". Filterte das Paket
+    // vorher mit seiner eigenen Regel, fielen dort Pushes weg.
     treiberBinden($this->treiber);
     app(PreferenceResolver::class)->set($this->ich, 'task.assigned', [Channel::Push->value => Level::Digest]);
 
     app(Notifier::class)->send(to: $this->ich, type: 'task.assigned', title: 'Aufgabe');
 
-    expect($this->treiber->gesendet)->toBe([]);
+    expect($this->treiber->gesendet)->toHaveCount(1);
 });

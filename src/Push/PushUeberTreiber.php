@@ -4,24 +4,26 @@ namespace Peppermint\Notifications\Push;
 
 use Illuminate\Support\Facades\Log;
 use Peppermint\Notifications\Events\NotificationCreated;
-use Peppermint\Notifications\Preferences\Channel;
-use Peppermint\Notifications\Preferences\Level;
-use Peppermint\Notifications\Preferences\PreferenceResolver;
 
 /**
- * Entscheidet, ob eine neue Meldung ueber den Treiber des Produkts gepusht
- * wird ({@see PushTreiber}).
+ * Reicht eine neue Meldung an den Treiber des Produkts ({@see PushTreiber}).
  *
- * Dieselbe Regel wie {@see PushVersand}: Einstellung der Person fuer Push,
- * nur bei `instant`. Ohne gebundenen Treiber tut der Horcher nichts.
+ * ## Warum hier NICHT nach der Matrix gefiltert wird
  *
- * Fail-open: Dass der Versand nicht eingereiht werden kann, darf den Vorgang
- * nicht abbrechen, der die Meldung ausgeloest hat.
+ * Mit gebundenem Treiber entscheidet das Produkt, ob gepusht wird
+ * (Keeper-Entscheidung 12.12.2026). AI Brain pusht bei jeder Stufe ausser
+ * „aus" und riegelt stillgelegte Nutzer ab; die Paketregel von
+ * {@see PushVersand} („nur instant") wuerde dort Pushes wegnehmen. Der Treiber
+ * fragt die Matrix also selbst — ueber denselben PreferenceResolver.
+ *
+ * Was das Paket weiter festlegt: nur eine NEUE Meldung (eine fortgeschriebene
+ * Sammelmeldung klingelt nicht noch einmal) und nur mit Empfaenger.
+ *
+ * Ohne gebundenen Treiber tut der Horcher nichts. Fail-open: Dass der Versand
+ * nicht eingereiht werden kann, darf den Vorgang nicht abbrechen.
  */
 class PushUeberTreiber
 {
-    public function __construct(private readonly PreferenceResolver $einstellungen) {}
-
     public static function gebunden(): bool
     {
         return app()->bound(PushTreiber::class);
@@ -34,17 +36,12 @@ class PushUeberTreiber
         }
 
         $meldung = $ereignis->notification;
-        $person = $meldung->field('user_id');
 
-        if ($person === null) {
+        if ($meldung->field('user_id') === null) {
             return;
         }
 
         try {
-            if ($this->einstellungen->level($person, (string) $meldung->field('type'), Channel::Push) !== Level::Instant) {
-                return;
-            }
-
             SendePushUeberTreiber::dispatch($meldung->getKey());
         } catch (\Throwable $fehler) {
             Log::warning('Push ueber den Produkt-Treiber nicht eingereiht.', ['error' => $fehler->getMessage()]);

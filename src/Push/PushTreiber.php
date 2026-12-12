@@ -17,10 +17,13 @@ use Peppermint\Notifications\Models\Notification;
  *
  * ## Wer was entscheidet
  *
- * OB gepusht wird, entscheidet das Paket: nach der Einstellung der Person fuer
- * den Weg Push, dieselbe Matrix wie im Betrieb `local`, und nur fuer eine NEUE
- * Meldung (eine fortgeschriebene Sammelmeldung klingelt nicht noch einmal).
- * WIE gepusht wird, entscheidet der Treiber: Abos, Schluessel, Transport.
+ * Das Paket reicht jede NEUE Meldung mit Empfaenger weiter (eine
+ * fortgeschriebene Sammelmeldung klingelt nicht noch einmal). OB und WIE
+ * gepusht wird, entscheidet der Treiber: die Einstellung der Person fuer den
+ * Weg Push (ueber den PreferenceResolver), stillgelegte Nutzer, Abos,
+ * Schluessel, Transport. Das Paket filtert NICHT mit seiner eigenen Regel
+ * „nur instant" vor — AI Brain pusht bei jeder Stufe ausser „aus", und diese
+ * Pushes fielen sonst weg (Keeper-Entscheidung 12.12.2026).
  *
  * ## Binden
  *

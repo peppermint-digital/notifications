@@ -147,11 +147,12 @@ VAPID_SUBJECT=mailto:…            # Vorgabe: APP_URL
 **Push über den Treiber des Produkts (`PushTreiber`).** Ein Produkt mit
 gewachsenem eigenem Push-Versand (AI Brain: eigene Abo-Spalten `p256dh`/`auth`,
 eigene VAPID-Schlüssel, `aesgcm`, Riegel für stillgelegte Nutzer) bindet
-`Peppermint\Notifications\Push\PushTreiber`. Das Paket entscheidet dann, OB
-gepusht wird — dieselbe Regel wie bei `local`: nur eine neue Meldung, nur bei
-`instant` für Push —, und reicht Meldung und Nutzlast (`PushNutzlast`) als Job
-`SendePushUeberTreiber` an den Treiber. WIE gepusht wird, entscheidet der
-Treiber. Das gilt in jedem Betrieb; im Betrieb `local` ersetzt ein gebundener
+`Peppermint\Notifications\Push\PushTreiber`. Das Paket reicht dann jede neue
+Meldung (nicht die Fortschreibung einer Sammelmeldung) mit Nutzlast
+(`PushNutzlast`) als Job `SendePushUeberTreiber` an den Treiber. OB und WIE
+gepusht wird, entscheidet der Treiber — er fragt die Einstellung der Person
+selbst (`PreferenceResolver`); die Paketregel „nur `instant`" gilt hier nicht,
+weil AI Brain bei jeder Stufe außer `off` pusht. Das gilt in jedem Betrieb; im Betrieb `local` ersetzt ein gebundener
 Treiber den eigenen Versand, damit dieselbe Meldung nicht zweimal klingelt.
 Ohne Bindung ändert sich nichts.
 
@@ -159,7 +160,11 @@ Ohne Bindung ändert sich nichts.
 $this->app->bind(PushTreiber::class, fn () => new class implements PushTreiber {
     public function senden(Notification $meldung, array $nutzlast): void
     {
-        app(WebPushService::class)->sendToUser(User::find($meldung->user_id), $nutzlast);
+        $person = User::find($meldung->user_id);
+
+        if (app(PreferenceResolver::class)->zustellen($person, $meldung->type, Channel::Push)) {
+            app(WebPushService::class)->sendToUser($person, $nutzlast);
+        }
     }
 });
 ```
