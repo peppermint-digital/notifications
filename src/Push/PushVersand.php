@@ -34,6 +34,12 @@ class PushVersand
             return;
         }
 
+        // Ein gebundener Treiber des Produkts pusht statt des eigenen
+        // Versands ({@see PushTreiber}) — sonst zwei Toene fuer eine Meldung.
+        if (PushUeberTreiber::gebunden()) {
+            return;
+        }
+
         $meldung = $ereignis->notification;
         $person = $meldung->field('user_id');
 

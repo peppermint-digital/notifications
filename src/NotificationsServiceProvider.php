@@ -23,6 +23,8 @@ use Peppermint\Notifications\Mail\EmailDelivery;
 use Peppermint\Notifications\Push\PushAbos;
 use Peppermint\Notifications\Push\PushBetrieb;
 use Peppermint\Notifications\Push\PushKeys;
+use Peppermint\Notifications\Push\PushTreiber;
+use Peppermint\Notifications\Push\PushUeberTreiber;
 use Peppermint\Notifications\Push\PushVersand;
 use Peppermint\Notifications\Push\PushZusteller;
 use Peppermint\Notifications\Types\TypeRegistry;
@@ -128,6 +130,12 @@ class NotificationsServiceProvider extends ServiceProvider
      */
     private function pushVerdrahten(): void
     {
+        // Der Treiber des Produkts ({@see PushTreiber}) — in jedem Betrieb.
+        // Ob einer gebunden ist, entscheidet sich erst beim Ereignis: Ein
+        // Produkt darf ihn auch in einem spaeteren Provider binden. Ohne
+        // Bindung kehrt der Horcher sofort um.
+        Event::listen(NotificationCreated::class, [PushUeberTreiber::class, 'handle']);
+
         if (! PushBetrieb::lokal()) {
             return;
         }

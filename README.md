@@ -144,6 +144,26 @@ VAPID_SUBJECT=mailto:…            # Vorgabe: APP_URL
   ist die Vorgabe bei `hub = local`, damit ein Produkt durch das Anheben des
   Pakets nicht still anfängt, Abos zu speichern.
 
+**Push über den Treiber des Produkts (`PushTreiber`).** Ein Produkt mit
+gewachsenem eigenem Push-Versand (AI Brain: eigene Abo-Spalten `p256dh`/`auth`,
+eigene VAPID-Schlüssel, `aesgcm`, Riegel für stillgelegte Nutzer) bindet
+`Peppermint\Notifications\Push\PushTreiber`. Das Paket entscheidet dann, OB
+gepusht wird — dieselbe Regel wie bei `local`: nur eine neue Meldung, nur bei
+`instant` für Push —, und reicht Meldung und Nutzlast (`PushNutzlast`) als Job
+`SendePushUeberTreiber` an den Treiber. WIE gepusht wird, entscheidet der
+Treiber. Das gilt in jedem Betrieb; im Betrieb `local` ersetzt ein gebundener
+Treiber den eigenen Versand, damit dieselbe Meldung nicht zweimal klingelt.
+Ohne Bindung ändert sich nichts.
+
+```php
+$this->app->bind(PushTreiber::class, fn () => new class implements PushTreiber {
+    public function senden(Notification $meldung, array $nutzlast): void
+    {
+        app(WebPushService::class)->sendToUser(User::find($meldung->user_id), $nutzlast);
+    }
+});
+```
+
 `notifications:push-schluessel` schreibt ein neues Paar nur in die `.env`,
 zeigt es nicht an und ersetzt ein vorhandenes nur mit `--force`. **Ein neuer
 Schlüssel macht jedes bestehende Abo lautlos wertlos**, und jedes Gerät muss
